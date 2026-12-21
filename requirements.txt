@@ -1,0 +1,5 @@
+numpy>=1.26,<3
+scipy>=1.11,<2
+requests>=2.32,<3
+eccodes>=2.41,<3
+ecmwf-opendata>=0.3,<1
