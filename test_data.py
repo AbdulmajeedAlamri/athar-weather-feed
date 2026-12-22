@@ -18,7 +18,18 @@ class Tests(unittest.TestCase):
  def test_grid(self):
   idx=w.remap_indices(w.LAT.ravel(),w.LON.ravel());np.testing.assert_array_equal(idx,np.arange(w.N));self.assertRaises(ValueError,w.remap_indices,np.array([0]),np.array([0]))
  def test_horizon(self):
-  t=w.timeline(self.now);self.assertEqual(len(t),28);self.assertEqual(t[1]-t[0],w.H);self.assertEqual(w.needed(self.run,self.ts,True,18),[6,12,18]);self.assertEqual(w.candidates(self.now)[0].hour,12)
+  t=w.timeline(self.now);self.assertEqual(len(t),56);self.assertEqual(t[1]-t[0],w.H);self.assertEqual(w.needed(self.run,self.ts,True,18),[6,12,18]);self.assertEqual(w.candidates(self.now)[0].hour,12)
+ def test_long_horizon_limits(self):
+  t=w.timeline(self.now)
+  self.assertEqual(t[-1]-t[0],55*w.H)
+  older=self.run-dt.timedelta(hours=12)
+  a=w.needed(older,t,True,360); b=w.needed(older,t,False,384)
+  self.assertLessEqual(max(a),360);self.assertLessEqual(max(b),384)
+  fields={h:np.full(w.N,h/6) for h in a}
+  m=w.model_frames(older,t,fields,True)
+  self.assertEqual(len(m['frames']),56)
+  self.assertTrue(all(f is None for x,f in zip(t,m['frames']) if w.step_for(older,x)>360))
+  self.assertTrue(any(f is not None for f in m['frames']))
  def test_old_align(self):
   f=w.encode(np.ones(w.N));old={'grid':w.GRID,'times':[w.iso(t) for t in self.ts],'models':{'ecmwf':{'run':w.iso(self.run),'frames':[f]*4}}};m=w.old_model(old,'ecmwf',[self.ts[1],self.ts[-1]+w.H]);self.assertEqual(m['frames'],[f,None])
  def test_stale_model_rejected(self):
@@ -32,5 +43,5 @@ class Tests(unittest.TestCase):
    self.assertEqual(path.read_bytes(),before)
    def fake(run,times):return {'run':w.iso(run),'frames':[w.encode(np.ones(w.N))]*len(times)}
    with patch.object(w,'fetch_ecmwf',side_effect=fake):self.assertEqual(w.main(['--output',str(path),'--models','ecmwf']),0)
-   o=json.loads(path.read_text());self.assertEqual(list(o['models']),['ecmwf']);self.assertEqual(len(o['times']),28)
+   o=json.loads(path.read_text());self.assertEqual(list(o['models']),['ecmwf']);self.assertEqual(len(o['times']),56)
 if __name__=='__main__':unittest.main(verbosity=2)

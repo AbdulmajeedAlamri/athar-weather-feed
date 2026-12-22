@@ -56,7 +56,7 @@ def candidates(now,cycle=12,latency=8,count=2):
     first=floor(now-dt.timedelta(hours=latency),cycle)
     return [first-dt.timedelta(hours=cycle*i) for i in range(count)]
 def timeline(now):
-    start=floor(now,6);return [start+(i+1)*H for i in range(28)]
+    start=floor(now,6);return [start+(i+1)*H for i in range(56)]
 def step_for(run,t): return hours(t-run)
 def model_frames(run,times,fields,accumulated):
     frames=[]
@@ -225,7 +225,7 @@ def main(argv=None):
                 try:
                     log('Fetching',id,iso(run));m=fetchers[id](run,times);score=sum(x is not None for x in m['frames'])
                     if score and (not best or score>sum(x is not None for x in best['frames'])):best=m
-                    if score>=24:break
+                    if score>=min(52, sum(6<=step_for(run,t)<=(360 if id=="ecmwf" else 384) for t in times)):break
                 except Exception as ex:log(id,'failed:',str(ex)[:300])
         if best:fresh+=1;models[id]=best
         else:
